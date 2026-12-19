@@ -38,6 +38,29 @@ export const DEFAULT_SETTINGS: RoomSettings = {
   maxGuesses: 0,
 };
 
+/**
+ * Broad "direction" the Question Setter must choose for every answer, shown to
+ * everyone once the round starts. Deliberately a fixed list of wide categories,
+ * so guessers are not guessing blind but the hint can never give the answer away.
+ */
+export const ANSWER_CATEGORIES = [
+  { id: 'animal', label: '動物', emoji: '🐾', hint: '各種動物、昆蟲、海洋生物' },
+  { id: 'food', label: '食物飲料', emoji: '🍜', hint: '吃的、喝的、零食、料理' },
+  { id: 'person', label: '人物角色', emoji: '🧑', hint: '真實人物、卡通或故事角色' },
+  { id: 'place', label: '地點', emoji: '🗺️', hint: '國家、城市、建築、場所' },
+  { id: 'object', label: '日常物品', emoji: '📦', hint: '用品、工具、家電、交通工具' },
+  { id: 'nature', label: '自然現象', emoji: '🌿', hint: '植物、天氣、天文、地形' },
+  { id: 'media', label: '作品娛樂', emoji: '🎬', hint: '電影、動漫、遊戲、歌曲、書' },
+  { id: 'activity', label: '活動運動', emoji: '⚽', hint: '運動、興趣、節日、事件' },
+  { id: 'job', label: '職業身分', emoji: '💼', hint: '工作、職稱、身分' },
+  { id: 'abstract', label: '抽象概念', emoji: '💭', hint: '感覺、想法、其他都不像的' },
+] as const;
+export type AnswerCategoryId = (typeof ANSWER_CATEGORIES)[number]['id'];
+export const ANSWER_CATEGORY_IDS = ANSWER_CATEGORIES.map((c) => c.id) as [AnswerCategoryId, ...AnswerCategoryId[]];
+export function categoryOf(id: string | null | undefined) {
+  return ANSWER_CATEGORIES.find((c) => c.id === id) ?? null;
+}
+
 /** Seconds the round-results screen is shown before the next round starts automatically. */
 export const REVEAL_SECONDS = 12;
 

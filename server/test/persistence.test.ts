@@ -44,7 +44,7 @@ describe.skipIf(!url)('PostgreSQL persistence', () => {
       await host.ok('game:start');
       await waitFor(() => all.every((c) => c.view?.round?.phase === 'setting'), 3000, 'setting');
       const setter = byId(all, host.view!.round!.setterId);
-      await setter.ok('answer:submit', { answer: '台北101', alternatives: ['Taipei 101'] });
+      await setter.ok('answer:submit', { category: 'place', answer: '台北101', alternatives: ['Taipei 101'] });
       const guessers = all.filter((c) => c !== setter);
       await waitFor(() => guessers.every((c) => c.view?.round?.phase === 'asking'), 2000, 'asking');
       const qid = await guessers[0].ok<string>('question:submit', { kind: 'yesno', text: '是建築嗎？' });
@@ -64,6 +64,7 @@ describe.skipIf(!url)('PostgreSQL persistence', () => {
       const round = (await db.query('select * from rounds')).rows[0];
       expect(round.secret_answer).toBe('台北101');
       expect(round.accepted_alternatives).toEqual(['Taipei 101']);
+      expect(round.answer_category).toBe('place');
       expect(round.end_reason).toBe('all_correct');
 
       const counts = await db.query(`select

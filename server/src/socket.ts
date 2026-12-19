@@ -106,7 +106,7 @@ export class SocketLayer {
     this.on(ctx, 'player:ready', (p) => this.inRoom(ctx, (room, me) => room.setReady(me, p.ready)));
     this.on(ctx, 'game:start', () => this.inRoom(ctx, (room, me) => room.startGame(me)));
     this.on(ctx, 'answer:submit', (p) =>
-      this.inRoom(ctx, (room, me) => room.submitAnswer(me, p.answer, p.alternatives ?? [])),
+      this.inRoom(ctx, (room, me) => room.submitAnswer(me, p.answer, p.category, p.alternatives ?? [])),
     );
     this.on(ctx, 'question:submit', (p) =>
       this.inRoom(ctx, (room, me) => room.submitQuestion(me, p.kind, p.text).id),

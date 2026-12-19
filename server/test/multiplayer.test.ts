@@ -77,7 +77,7 @@ describe('full game', () => {
       expect(setter.view!.round!.setterId).toBe(setter.id);
 
       const secret = round === 0 ? '珍珠奶茶' : 'Eiffel Tower';
-      await setter.ok('answer:submit', { answer: secret, alternatives: round === 0 ? ['bubble tea'] : ['艾菲爾鐵塔'] });
+      await setter.ok('answer:submit', { category: 'animal', answer: secret, alternatives: round === 0 ? ['bubble tea'] : ['艾菲爾鐵塔'] });
       await waitFor(() => guesser.view?.round?.phase === 'asking', 2000, 'asking');
 
       const qid = await guesser.ok<string>('question:submit', { kind: 'yesno', text: '是食物嗎？' });
@@ -119,7 +119,7 @@ describe('full game', () => {
     const setter = setterClient(all);
     const SECRET = '獨角獸冰淇淋';
     const ALT = 'unicorn-icecream-zz';
-    await setter.ok('answer:submit', { answer: SECRET, alternatives: [ALT] });
+    await setter.ok('answer:submit', { category: 'animal', answer: SECRET, alternatives: [ALT] });
     const guessers = all.filter((c) => c !== setter);
     await waitFor(() => guessers.every((c) => c.view?.round?.phase === 'asking'), 2000, 'asking');
 
@@ -152,7 +152,7 @@ describe('full game', () => {
     await host.ok('game:start');
     await waitFor(() => all.every((c) => c.view?.round?.phase === 'setting'), 3000, 'setting');
     const setter = setterClient(all);
-    await setter.ok('answer:submit', { answer: '貓' });
+    await setter.ok('answer:submit', { category: 'animal', answer: '貓' });
     const guessers = all.filter((c) => c !== setter);
     await waitFor(() => guessers.every((c) => c.view?.round?.phase === 'asking'), 2000, 'asking');
     const results = await Promise.all(guessers.map((g) => g.ok<GuessResult>('guess:submit', { text: '貓' })));
@@ -166,7 +166,7 @@ describe('full game', () => {
     await host.ok('game:start');
     await waitFor(() => all.every((c) => c.view?.round?.phase === 'setting'), 3000, 'setting');
     const setter = setterClient(all);
-    await setter.ok('answer:submit', { answer: 'Apple' });
+    await setter.ok('answer:submit', { category: 'animal', answer: 'Apple' });
     const g = all.find((c) => c !== setter)!;
     await waitFor(() => g.view?.round?.phase === 'asking', 2000, 'asking');
     const burst = await Promise.all([1, 2, 3, 4, 5].map(() => g.emit<GuessResult>('guess:submit', { text: 'apple' })));
@@ -184,9 +184,12 @@ describe('full game', () => {
     await waitFor(() => all.every((c) => c.view?.round?.phase === 'setting'), 3000, 'setting');
     const setter = setterClient(all);
     const g = all.find((c) => c !== setter)!;
-    expect(await g.emit('answer:submit', { answer: 'x' })).toMatchObject({ ok: false, error: { code: 'NOT_SETTER' } });
-    await setter.ok('answer:submit', { answer: '貓' });
+    expect(await g.emit('answer:submit', { category: 'animal', answer: 'x' })).toMatchObject({ ok: false, error: { code: 'NOT_SETTER' } });
+    expect(await setter.emit('answer:submit', { answer: '貓' })).toMatchObject({ ok: false, error: { code: 'INVALID_CATEGORY' } });
+    await setter.ok('answer:submit', { category: 'animal', answer: '貓' });
     await waitFor(() => g.view?.round?.phase === 'asking', 2000, 'asking');
+    expect(g.view!.round!.category).toBe('animal');
+    expect(g.received.find((e) => e.event === 'round:start')?.payload).toMatchObject({ category: 'animal' });
     expect(await setter.emit('guess:submit', { text: '貓' })).toMatchObject({ ok: false, error: { code: 'SETTER_CANNOT' } });
     const qid = await g.ok<string>('question:submit', { kind: 'yesno', text: '?' + 'x' });
     expect(await g.emit('question:reply', { questionId: qid, yesno: 'yes' })).toMatchObject({ ok: false, error: { code: 'NOT_SETTER' } });
@@ -200,7 +203,7 @@ describe('connections', () => {
     await host.ok('game:start');
     await waitFor(() => all.every((c) => c.view?.round?.phase === 'setting'), 3000, 'setting');
     const setter = setterClient(all);
-    await setter.ok('answer:submit', { answer: '貓' });
+    await setter.ok('answer:submit', { category: 'animal', answer: '貓' });
     const g = all.find((c) => c !== setter)!;
     await waitFor(() => g.view?.round?.phase === 'asking', 2000, 'asking');
     await g.ok('guess:submit', { text: '貓' });
@@ -230,7 +233,7 @@ describe('connections', () => {
     await host.ok('game:start');
     await waitFor(() => all.every((c) => c.view?.round?.phase === 'setting'), 3000, 'setting');
     const setter = setterClient(all);
-    await setter.ok('answer:submit', { answer: '貓' });
+    await setter.ok('answer:submit', { category: 'animal', answer: '貓' });
     const rest = all.filter((c) => c !== setter);
     setter.close();
     await waitFor(() => rest[0].view?.round?.phase === 'reveal', 3000, 'setter_left reveal');
@@ -289,7 +292,7 @@ describe('rate limiting', () => {
       await host.ok('game:start');
       await waitFor(() => all.every((c) => c.view?.round?.phase === 'setting'), 3000, 'setting');
       const setter = setterClient(all);
-      await setter.ok('answer:submit', { answer: '貓' });
+      await setter.ok('answer:submit', { category: 'animal', answer: '貓' });
       const g = all.find((c) => c !== setter)!;
       await waitFor(() => g.view?.round?.phase === 'asking', 2000, 'asking');
       const results = await Promise.all(Array.from({ length: 15 }, (_, i) => g.emit('guess:submit', { text: `x${i}` })));

@@ -70,6 +70,7 @@ export interface RoundSummary {
   setterName: string;
   answer: string | null; // null when the setter never submitted
   alternatives: string[];
+  category: string | null; // AnswerCategoryId chosen by the setter
   endReason: RoundEndReason;
   correct: { playerId: string; name: string; points: number; at: number }[];
   setterPoints: number;
@@ -83,6 +84,8 @@ export interface RoundView {
   setterId: string;
   phase: RoundPhase;
   phaseEndsAt: number; // epoch ms (server clock)
+  /** Broad direction (AnswerCategoryId) of the secret answer; public once the setter submits. */
+  category: string | null;
   questions: QuestionItem[];
   guesses: GuessFeedItem[];
   /** Only present for the Question Setter while the round is unrevealed. */
@@ -165,6 +168,8 @@ export interface ReadyPayload {
 }
 export interface AnswerSubmitPayload {
   answer: string;
+  /** Required broad direction, one of ANSWER_CATEGORIES ids. */
+  category: string;
   alternatives?: string[];
 }
 export interface QuestionSubmitPayload {

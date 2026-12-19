@@ -24,6 +24,7 @@ export const E = {
   modeNotAllowed: () => new GameError('MODE_NOT_ALLOWED', '本房間未開放這種提問方式'),
   emptyText: () => new GameError('EMPTY_TEXT', '內容不能是空白'),
   invalidAnswer: () => new GameError('INVALID_ANSWER', '答案至少要包含一個文字或數字'),
+  invalidCategory: () => new GameError('INVALID_CATEGORY', '請先選擇題目的方向（例如：動物、食物）'),
   questionNotFound: () => new GameError('QUESTION_NOT_FOUND', '找不到這個問題'),
   alreadyReplied: () => new GameError('ALREADY_REPLIED', '這個問題已經回覆過了'),
   tooManyPending: () => new GameError('TOO_MANY_PENDING', '你還有 3 個問題等待回覆，請稍候'),

@@ -8,7 +8,7 @@ import { useMediaQuery } from '../../hooks';
 import { useStore } from '../../store';
 import { Conversation, QuestionComposer } from './Conversation';
 import { GuessComposer, GuessFeed } from './GuessPanel';
-import { PlayersPanel, Timer, usePlayers } from './parts';
+import { CategoryChip, PlayersPanel, Timer, usePlayers } from './parts';
 import { RoundResults } from './RoundResults';
 import { SecretBanner, SecretEntry, WaitingForSetter } from './SecretEntry';
 
@@ -66,6 +66,7 @@ function TopBar({ room, onLeave }: { room: RoomView; onLeave: () => void }) {
   const setter = get(round.setterId);
   const total = round.phase === 'setting' ? room.settings.setterSeconds : round.phase === 'asking' ? room.settings.roundSeconds : 0;
   const phaseLabel = { setting: '出題中', asking: '提問・猜答案', reveal: '公布答案' }[round.phase];
+  const wideHeader = useMediaQuery('(min-width: 420px)');
   return (
     <header className="pt-safe px-safe shrink-0 border-b border-white/[0.06] bg-ink-900/60 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3">
@@ -86,6 +87,7 @@ function TopBar({ room, onLeave }: { room: RoomView; onLeave: () => void }) {
             </span>
           </div>
         </div>
+        {round.phase === 'asking' && <CategoryChip id={round.category} withLabel={wideHeader} />}
         {round.phase !== 'reveal' && <Timer endsAt={round.phaseEndsAt} total={total} compact />}
       </div>
     </header>

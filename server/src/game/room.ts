@@ -1,11 +1,13 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import {
+  type AnswerCategoryId,
   DEFAULT_SETTINGS,
   LIMITS,
   MIN_PLAYERS,
   REVEAL_SECONDS,
   SCORING,
   SETTING_BOUNDS,
+  categoryOf,
   isAvatar,
 } from '@shared/constants';
 import { normalizeAnswer, sanitizeText } from '@shared/text';
@@ -84,6 +86,7 @@ interface RoundState {
   phaseEndsAt: number;
   answer: string | null;
   alternatives: string[];
+  category: AnswerCategoryId | null;
   accepted: Set<string>; // normalized accepted answers
   questions: QuestionItem[];
   guesses: GuessFeedItem[];
@@ -340,10 +343,12 @@ export class Room {
     this.beginRound(0);
   }
 
-  submitAnswer(playerId: string, rawAnswer: string, rawAlternatives: string[] = []) {
+  submitAnswer(playerId: string, rawAnswer: string, rawCategory: string | undefined, rawAlternatives: string[] = []) {
     const r = this.mustRound();
     if (r.setterId !== playerId) throw E.notSetter();
     if (r.phase !== 'setting') throw E.wrongPhase();
+    const category = categoryOf(rawCategory);
+    if (!category) throw E.invalidCategory();
     const answer = sanitizeText(rawAnswer, LIMITS.answerMax);
     if (!normalizeAnswer(answer)) throw E.invalidAnswer();
     const alternatives: string[] = [];
@@ -357,6 +362,7 @@ export class Room {
     }
     r.answer = answer;
     r.alternatives = alternatives;
+    r.category = category.id;
     r.accepted = accepted;
     this.setPhase(r, 'asking', this.settings.roundSeconds * 1000);
     const setter = this.players.get(r.setterId);
@@ -366,6 +372,7 @@ export class Room {
       setterId: r.setterId,
       setterName: setter?.name ?? '',
       phaseEndsAt: r.phaseEndsAt,
+      category: category.id,
     });
     this.changed();
   }
@@ -515,6 +522,7 @@ export class Room {
         setterId: r.setterId,
         phase: r.phase,
         phaseEndsAt: r.phaseEndsAt,
+        category: r.category,
         // Copies so that serialization never shares mutable state.
         questions: r.questions.map((q) => ({ ...q, reply: q.reply ? { ...q.reply } : null })),
         guesses: r.guesses.map((g) => ({ ...g })),
@@ -573,6 +581,7 @@ export class Room {
       phaseEndsAt: 0,
       answer: null,
       alternatives: [],
+      category: null,
       accepted: new Set(),
       questions: [],
       guesses: [],
@@ -631,6 +640,7 @@ export class Room {
       setterName: nameOf(r.setterId),
       answer: r.answer,
       alternatives: [...r.alternatives],
+      category: r.category,
       endReason: reason,
       correct: r.correct.map((c) => ({ ...c, name: nameOf(c.playerId) })),
       setterPoints,
@@ -642,6 +652,7 @@ export class Room {
       id: r.id,
       answer: r.answer,
       alternatives: r.alternatives,
+      category: r.category,
       endReason: reason,
       endedAt: this.now(),
     });

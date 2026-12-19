@@ -7,7 +7,7 @@ import { Icon } from '../../components/Icon';
 import { useCountdown } from '../../hooks';
 import { api, errorText } from '../../net';
 import { useStore } from '../../store';
-import { PlayersPanel, usePlayers } from './parts';
+import { CategoryChip, PlayersPanel, usePlayers } from './parts';
 
 export function reasonText(reason: RoundEndReason, firstName?: string) {
   switch (reason) {
@@ -47,7 +47,10 @@ export function RoundResults({ room }: { room: RoomView }) {
           </div>
           {s.answer ? (
             <>
-              <div className="mt-5 text-[14px] text-soft-muted">答案是</div>
+              <div className="mt-5 flex items-center justify-center gap-2 text-[14px] text-soft-muted">
+                <CategoryChip id={s.category} size="sm" />
+                答案是
+              </div>
               <div className="mt-2 animate-pop break-words font-display text-[40px] font-bold leading-tight text-soft sm:text-[52px]" data-testid="revealed-answer">
                 {s.answer}
               </div>

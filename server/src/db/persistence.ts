@@ -36,6 +36,7 @@ export interface Persistence {
     id: string;
     answer: string | null;
     alternatives: string[];
+    category: string | null;
     endReason: RoundEndReason;
     endedAt: number;
   }): void;

@@ -168,6 +168,7 @@ try {
 
   // ---------------------------------------------------------------- rounds
   const answers = ['珍珠奶茶', 'Eiffel Tower', '長頸鹿'];
+  const categories = ['食物飲料', '地點', '動物'];
   const setters = [];
   for (let r = 0; r < 3; r++) {
     const setter = await findSetter(all);
@@ -181,8 +182,16 @@ try {
       await setter.page.locator('#alt').fill('bubble tea');
       await setter.page.getByRole('button', { name: '新增' }).click();
     }
+    if (r === 0) {
+      check('confirm is disabled until a direction is chosen', await setter.page.getByRole('button', { name: '確定題目' }).isDisabled());
+    }
+    await setter.page.getByRole('radio', { name: categories[r], exact: true }).click();
     await setter.page.getByRole('button', { name: '確定題目' }).click();
     for (const g of guessers) await g.page.getByTestId('question-composer').waitFor();
+    for (const g of guessers) {
+      const chip = await g.page.getByTestId('category-chip').first().textContent();
+      check(`round ${r + 1}: ${g.name} sees the direction (${categories[r]})`, chip.includes(categories[r]));
+    }
 
     // Secret must not be visible anywhere on guessers' pages
     for (const g of guessers) {

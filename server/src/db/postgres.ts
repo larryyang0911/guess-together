@@ -143,9 +143,9 @@ export class PostgresPersistence implements Persistence {
 
   roundEnded(r: Parameters<Persistence['roundEnded']>[0]) {
     this.enqueue({
-      text: `update rounds set secret_answer = $2, accepted_alternatives = $3, end_reason = $4, ended_at = $5
-             where id = $1`,
-      values: [r.id, r.answer, r.alternatives, r.endReason, d(r.endedAt)],
+      text: `update rounds set secret_answer = $2, accepted_alternatives = $3, end_reason = $4, ended_at = $5,
+             answer_category = $6 where id = $1`,
+      values: [r.id, r.answer, r.alternatives, r.endReason, d(r.endedAt), r.category],
     });
   }
 

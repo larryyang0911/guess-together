@@ -1,3 +1,4 @@
+import { categoryOf } from '@shared/constants';
 import type { PublicPlayer, RoomView, YesNo } from '@shared/types';
 import { Avatar } from '../../components/Avatar';
 import { Icon } from '../../components/Icon';
@@ -89,6 +90,28 @@ export function PlayerLine({ p, size = 28 }: { p?: PublicPlayer; size?: number }
     <span className="inline-flex min-w-0 items-center gap-2">
       <Avatar avatar={p?.avatar ?? 'fox'} size={size} online={p?.online ?? false} />
       <span className="truncate text-[13px] font-semibold text-soft-muted">{p?.name ?? '（已離開）'}</span>
+    </span>
+  );
+}
+
+/** The round's broad direction (e.g. 🐾 動物), visible to everyone once the setter has chosen. */
+export function CategoryChip({ id, size = 'md', withLabel }: { id: string | null | undefined; size?: 'sm' | 'md' | 'lg'; withLabel?: boolean }) {
+  const c = categoryOf(id);
+  if (!c) return null;
+  const cls = {
+    sm: 'px-2 py-0.5 text-[12px] gap-1',
+    md: 'px-2.5 py-1 text-[13px] gap-1.5',
+    lg: 'px-4 py-1.5 text-[16px] gap-2',
+  }[size];
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center whitespace-nowrap rounded-full border border-accent-400/30 bg-accent-500/15 font-semibold text-accent-300 ${cls}`}
+      data-testid="category-chip"
+      aria-label={`題目方向：${c.label}`}
+    >
+      {withLabel && <span className="font-medium text-soft-muted">方向</span>}
+      <span aria-hidden>{c.emoji}</span>
+      {c.label}
     </span>
   );
 }

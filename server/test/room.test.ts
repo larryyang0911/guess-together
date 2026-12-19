@@ -92,7 +92,7 @@ describe('rounds and rotation', () => {
     while (room.status === 'playing') {
       const s = setterOf(room);
       setters.push(s);
-      room.submitAnswer(s, '答案');
+      room.submitAnswer(s, '答案', 'animal');
       vi.advanceTimersByTime(room.settings.roundSeconds * 1000); // timeout
       vi.advanceTimersByTime(5000); // reveal
     }
@@ -107,7 +107,7 @@ describe('rounds and rotation', () => {
     const { room, ids } = setup(3);
     room.startGame(ids[0]);
     const s = setterOf(room);
-    room.submitAnswer(s, '長頸鹿', ['giraffe']);
+    room.submitAnswer(s, '長頸鹿', 'animal', ['giraffe']);
     expect(room.viewFor(s).round!.mySecret).toEqual({ answer: '長頸鹿', alternatives: ['giraffe'] });
     for (const g of guessersOf(room)) {
       const v = room.viewFor(g);
@@ -119,6 +119,22 @@ describe('rounds and rotation', () => {
     const v = room.viewFor(guessersOf(room)[0]);
     expect(v.round!.phase).toBe('reveal');
     expect(v.round!.summary!.answer).toBe('長頸鹿');
+  });
+
+  it('requires a broad category, which is public to everyone once the round starts', () => {
+    const { room, ids } = setup(3);
+    room.startGame(ids[0]);
+    const s = setterOf(room);
+    const [g] = guessersOf(room);
+    expect(room.viewFor(g).round!.category).toBeNull();
+    expect(() => room.submitAnswer(s, '珍珠奶茶', undefined)).toThrowError(expect.objectContaining({ code: 'INVALID_CATEGORY' }));
+    expect(() => room.submitAnswer(s, '珍珠奶茶', 'drinks')).toThrowError(expect.objectContaining({ code: 'INVALID_CATEGORY' }));
+    expect(room.currentRound!.phase).toBe('setting');
+    room.submitAnswer(s, '珍珠奶茶', 'food');
+    for (const id of ids) expect(room.viewFor(id).round!.category).toBe('food');
+    expect(JSON.stringify(room.viewFor(g))).not.toContain('珍珠奶茶');
+    vi.advanceTimersByTime(room.settings.roundSeconds * 1000);
+    expect(room.history[0].category).toBe('food');
   });
 
   it('setter timeout skips the round without setter points', () => {
@@ -138,10 +154,10 @@ describe('rounds and rotation', () => {
     const g = guessersOf(room)[0];
     expect(() => room.submitGuess(g, 'x')).toThrowError(expect.objectContaining({ code: 'WRONG_PHASE' }));
     expect(() => room.submitQuestion(g, 'yesno', '是動物嗎')).toThrowError(expect.objectContaining({ code: 'WRONG_PHASE' }));
-    expect(() => room.submitAnswer(g, 'x')).toThrowError(expect.objectContaining({ code: 'NOT_SETTER' }));
-    expect(() => room.submitAnswer(s, '!!!')).toThrowError(expect.objectContaining({ code: 'INVALID_ANSWER' }));
-    room.submitAnswer(s, '貓');
-    expect(() => room.submitAnswer(s, '狗')).toThrowError(expect.objectContaining({ code: 'WRONG_PHASE' }));
+    expect(() => room.submitAnswer(g, 'x', 'animal')).toThrowError(expect.objectContaining({ code: 'NOT_SETTER' }));
+    expect(() => room.submitAnswer(s, '!!!', 'animal')).toThrowError(expect.objectContaining({ code: 'INVALID_ANSWER' }));
+    room.submitAnswer(s, '貓', 'animal');
+    expect(() => room.submitAnswer(s, '狗', 'animal')).toThrowError(expect.objectContaining({ code: 'WRONG_PHASE' }));
     expect(() => room.submitGuess(s, '貓')).toThrowError(expect.objectContaining({ code: 'SETTER_CANNOT' }));
     expect(() => room.setReady(g, false)).toThrowError(expect.objectContaining({ code: 'NOT_IN_LOBBY' }));
     expect(() => room.nextRound(ids[0])).toThrowError(expect.objectContaining({ code: 'WRONG_PHASE' }));
@@ -154,7 +170,7 @@ describe('questions', () => {
     room.startGame(ids[0]);
     const s = setterOf(room);
     const g = guessersOf(room)[0];
-    room.submitAnswer(s, '冰箱');
+    room.submitAnswer(s, '冰箱', 'animal');
     const q1 = room.submitQuestion(g, 'yesno', '是電器嗎？');
     const q2 = room.submitQuestion(g, 'open', '通常放在哪裡？');
     expect(() => room.replyQuestion(g, q1.id, 'yes')).toThrowError(expect.objectContaining({ code: 'NOT_SETTER' }));
@@ -171,7 +187,7 @@ describe('questions', () => {
     room.startGame(ids[0]);
     const s = setterOf(room);
     const g = guessersOf(room)[0];
-    room.submitAnswer(s, '冰箱');
+    room.submitAnswer(s, '冰箱', 'animal');
     expect(() => room.submitQuestion(g, 'open', '在哪？')).toThrowError(expect.objectContaining({ code: 'MODE_NOT_ALLOWED' }));
     room.submitQuestion(g, 'yesno', 'a');
     room.submitQuestion(g, 'yesno', 'b');
@@ -187,7 +203,7 @@ describe('guessing and scoring', () => {
     room.startGame(ids[0]);
     const s = setterOf(room);
     const [g1, g2, g3] = guessersOf(room);
-    room.submitAnswer(s, 'Taipei 101', ['台北101']);
+    room.submitAnswer(s, 'Taipei 101', 'animal', ['台北101']);
     expect(room.submitGuess(g1, 'tokyo tower')).toEqual({ correct: false, points: 0 });
     expect(room.submitGuess(g1, ' taipei-101 ')).toEqual({ correct: true, points: 10 });
     expect(room.submitGuess(g2, '台北 101！')).toEqual({ correct: true, points: 5 });
@@ -208,7 +224,7 @@ describe('guessing and scoring', () => {
     room.startGame(ids[0]);
     const s = setterOf(room);
     const [g1] = guessersOf(room);
-    room.submitAnswer(s, '貓');
+    room.submitAnswer(s, '貓', 'animal');
     room.submitGuess(g1, '狗');
     expect(() => room.submitGuess(g1, ' 狗！')).toThrowError(expect.objectContaining({ code: 'DUPLICATE_GUESS' }));
     room.submitGuess(g1, '貓');
@@ -222,7 +238,7 @@ describe('guessing and scoring', () => {
     room.startGame(ids[0]);
     const s = setterOf(room);
     const [g1, g2] = guessersOf(room);
-    room.submitAnswer(s, '貓');
+    room.submitAnswer(s, '貓', 'animal');
     room.submitGuess(g1, '貓');
     expect(room.currentRound!.phase).toBe('reveal');
     expect(() => room.submitGuess(g2, '貓')).toThrowError(expect.objectContaining({ code: 'WRONG_PHASE' }));
@@ -233,7 +249,7 @@ describe('guessing and scoring', () => {
     room.startGame(ids[0]);
     const s = setterOf(room);
     const [g] = guessersOf(room);
-    room.submitAnswer(s, '貓');
+    room.submitAnswer(s, '貓', 'animal');
     room.submitGuess(g, 'a');
     room.submitGuess(g, 'b');
     expect(() => room.submitGuess(g, 'c')).toThrowError(expect.objectContaining({ code: 'NO_GUESSES_LEFT' }));
@@ -243,7 +259,7 @@ describe('guessing and scoring', () => {
     const { room, ids } = setup(2);
     room.startGame(ids[0]);
     const s = setterOf(room);
-    room.submitAnswer(s, '貓');
+    room.submitAnswer(s, '貓', 'animal');
     vi.advanceTimersByTime(room.settings.roundSeconds * 1000);
     expect(room.history[0].endReason).toBe('timeout');
     expect(room.history[0].correct).toEqual([]);
@@ -255,7 +271,7 @@ describe('guessing and scoring', () => {
     room.startGame(ids[0]);
     while (room.status === 'playing') {
       const s = setterOf(room);
-      room.submitAnswer(s, '貓');
+      room.submitAnswer(s, '貓', 'animal');
       vi.advanceTimersByTime(room.settings.roundSeconds * 1000);
       vi.advanceTimersByTime(5000);
     }
@@ -269,7 +285,7 @@ describe('special cases', () => {
     const { room, ids, events } = setup(3);
     room.startGame(ids[0]);
     const s = setterOf(room);
-    room.submitAnswer(s, '貓');
+    room.submitAnswer(s, '貓', 'animal');
     room.setOnline(s, false);
     vi.advanceTimersByTime(2000);
     room.setOnline(s, true);
@@ -287,7 +303,7 @@ describe('special cases', () => {
     const { room, ids } = setup(3, { roundsPerPlayer: 2 });
     room.startGame(ids[0]);
     const s = setterOf(room);
-    room.submitAnswer(s, '貓');
+    room.submitAnswer(s, '貓', 'animal');
     room.removePlayer(s);
     expect(room.history[0].endReason).toBe('setter_left');
     expect(room.totalRounds).toBe(5); // 6 - 1 future turn
@@ -317,7 +333,7 @@ describe('special cases', () => {
     expect(late.joinedMidGame).toBe(true);
     expect(room.totalRounds).toBe(3);
     const s = setterOf(room);
-    room.submitAnswer(s, '貓');
+    room.submitAnswer(s, '貓', 'animal');
     expect(room.submitGuess(late.id, '貓').correct).toBe(true);
   });
 
@@ -326,7 +342,7 @@ describe('special cases', () => {
     room.startGame(ids[0]);
     const s = setterOf(room);
     const [g1, g2] = guessersOf(room);
-    room.submitAnswer(s, '貓');
+    room.submitAnswer(s, '貓', 'animal');
     room.submitGuess(g1, '貓');
     expect(room.currentRound!.phase).toBe('asking');
     room.setOnline(g2, false);

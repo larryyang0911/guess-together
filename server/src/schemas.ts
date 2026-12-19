@@ -42,6 +42,7 @@ export const schemas = {
   'game:start': z.object({}).passthrough(),
   'answer:submit': z.object({
     answer: str(LIMITS.answerMax),
+    category: z.string().max(32).optional(), // validated by the engine (friendly error)
     alternatives: z.array(str(LIMITS.answerMax)).max(LIMITS.alternativesMax * 2).optional(),
   }),
   'question:submit': z.object({ kind: z.enum(['yesno', 'open']), text: str(LIMITS.questionMax) }),

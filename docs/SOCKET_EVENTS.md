@@ -26,7 +26,7 @@ All TypeScript types live in [`shared/src/types.ts`](../shared/src/types.ts). Va
 | `player:ready` | `{ ready: boolean }` | `null` | Lobby only. |
 | `room:settings` | `Partial<RoomSettings>` | `null` | Host, lobby only. Values are clamped. Resets other players' ready state. |
 | `game:start` | `{}` | `null` | Host, lobby, ≥ 2 players, all non-hosts ready. |
-| `answer:submit` | `{ answer, alternatives?: string[] }` | `null` | Current Question Setter, `setting` phase. |
+| `answer:submit` | `{ answer, category, alternatives?: string[] }` | `null` | Current Question Setter, `setting` phase. `category` is required: one of `ANSWER_CATEGORIES` ids in `shared/src/constants.ts` (`animal`, `food`, `person`, `place`, `object`, `nature`, `media`, `activity`, `job`, `abstract`). It becomes public as `round.category` as soon as the round starts; otherwise `INVALID_CATEGORY`. |
 | `question:submit` | `{ kind: 'yesno' \| 'open', text }` | `questionId: string` | Guessers, `asking` phase. Kind must be allowed by `questionMode`. Max 3 unanswered questions per player. |
 | `question:reply` | `{ questionId, yesno?: 'yes' \| 'no' \| 'unsure', text? }` | `null` | Setter, `asking` phase. Yes/no questions require `yesno`. Open questions need `text` or `yesno`. Once only per question. |
 | `guess:submit` | `{ text }` | `GuessResult` `{ correct, points }` | Guessers, `asking` phase. See guessing rules below. |
@@ -59,7 +59,7 @@ All TypeScript types live in [`shared/src/types.ts`](../shared/src/types.ts). Va
 | `session:replaced` | `{}` | The same player connected from another tab or device. This connection is closed. |
 | `game:start` | `{ totalRounds, order }` | Game started. `order` is the setter rotation. |
 | `game:update` | `{ phase, roundIndex, phaseEndsAt }` | Phase transition (`setting` / `asking` / `reveal`, or `null` = back to lobby). |
-| `round:start` | `{ index, total, setterId, setterName, phaseEndsAt }` | Setter submitted the answer. Asking and guessing are open. |
+| `round:start` | `{ index, total, setterId, setterName, phaseEndsAt, category }` | Setter submitted the answer. Asking and guessing are open. |
 | `question:submit` | `{ question: QuestionItem }` | New question. |
 | `question:reply` | `{ question: QuestionItem }` | Setter replied. |
 | `guess:result` | `{ playerId, name, correct, points, first }` | A guess was judged. **Contains no guess text.** |

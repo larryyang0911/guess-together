@@ -6,7 +6,7 @@ import { Segmented, Spinner } from '../../components/ui';
 import { useStickToBottom } from '../../hooks';
 import { api, errorText } from '../../net';
 import { useStore } from '../../store';
-import { PlayerLine, YESNO_LABEL, YESNO_TONE, usePlayers } from './parts';
+import { CategoryChip, PlayerLine, YESNO_LABEL, YESNO_TONE, usePlayers } from './parts';
 
 /** Chronological shared Q&A log. The setter gets reply controls inline. */
 export function Conversation({ room }: { room: RoomView }) {
@@ -21,6 +21,12 @@ export function Conversation({ room }: { room: RoomView }) {
       {round.questions.length === 0 ? (
         <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-3 px-6 text-center text-soft-dim">
           <Icon name="chat" size={30} />
+          {round.category && (
+            <div className="flex flex-col items-center gap-2">
+              <span className="text-[13px]">題目的方向是</span>
+              <CategoryChip id={round.category} size="lg" />
+            </div>
+          )}
           <p className="text-[15px]">
             {isSetter ? '等待其他玩家提問…' : `向 ${setter?.name ?? '出題者'} 提出第一個問題吧！`}
             <br />
