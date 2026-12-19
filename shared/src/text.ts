@@ -9,10 +9,15 @@ export function sanitizeText(input: unknown, maxLen: number): string {
   return Array.from(cleaned).slice(0, maxLen).join('');
 }
 
+// Common interchangeable character variants in Taiwan (e.g. 臺灣 / 台灣).
+const VARIANTS: Record<string, string> = { 臺: '台', 裏: '裡', 着: '著', 綫: '線', 峯: '峰', 羣: '群' };
+const VARIANT_RE = new RegExp(`[${Object.keys(VARIANTS).join('')}]`, 'g');
+
 /**
  * Normalize a guess or answer for comparison:
  *  - NFKC (full-width ＡＢＣ / １２３ → ABC / 123, compatibility forms)
  *  - lower-case (English)
+ *  - fold common Taiwan character variants (臺 → 台 …)
  *  - remove all whitespace, punctuation and symbols (Chinese and Western)
  */
 export function normalizeAnswer(input: string): string {
@@ -20,6 +25,7 @@ export function normalizeAnswer(input: string): string {
     .normalize('NFKC')
     .toLowerCase()
     .replace(CONTROL_CHARS, '')
+    .replace(VARIANT_RE, (c) => VARIANTS[c])
     .replace(/[\s\p{P}\p{S}]+/gu, '');
 }
 

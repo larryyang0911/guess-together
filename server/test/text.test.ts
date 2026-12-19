@@ -15,6 +15,11 @@ describe('normalizeAnswer', () => {
     expect(normalizeAnswer('貓、狗。')).toBe('貓狗');
   });
 
+  it('treats common Taiwan character variants as equal', () => {
+    expect(isMatch('臺灣', ['台灣'])).toBe(true);
+    expect(isMatch('台北101', ['臺北 101'])).toBe(true);
+  });
+
   it('returns empty string for punctuation-only input', () => {
     expect(normalizeAnswer(' ?!。， ')).toBe('');
   });
