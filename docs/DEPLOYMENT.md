@@ -22,7 +22,7 @@ The server serves the client from the same URL, so you don't need CORS or `VITE_
 3. When prompted, leave `CLIENT_ORIGIN` empty, and set `DATABASE_URL` if you want history saved (see Supabase below).
 4. Deploy. Open `https://<your-service>.onrender.com`, which is the game.
 
-Use at least the **Starter** plan. The free plan sleeps when idle, and a sleeping server drops live games.
+`render.yaml` uses the **Free** plan so you can try it at no cost. It sleeps after about 15 minutes with no visitors, so the first visit afterwards takes about a minute. Switch to **Starter** in the Render dashboard for an always-on server.
 
 ### Docker (any host: Fly.io, Railway, a VPS…)
 

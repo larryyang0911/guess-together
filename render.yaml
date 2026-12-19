@@ -4,7 +4,7 @@ services:
   - type: web
     name: guess-together
     runtime: node
-    plan: starter            # free plan sleeps when idle, which disconnects live games
+    plan: free               # free plan sleeps after ~15 min idle (first visit then takes ~1 min); upgrade to "starter" for always-on
     buildCommand: npm ci && npm run build
     startCommand: npm start
     healthCheckPath: /health
