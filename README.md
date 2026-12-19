@@ -4,6 +4,15 @@
 
 A real-time multiplayer social guessing game for 2–8 players. One shared responsive web app for iPhone, iPad and desktop browsers, in Traditional Chinese (Taiwan).
 
+> ## 🎮 給同學玩的連結
+>
+> ### 👉 <https://guess-together.onrender.com>
+>
+> - 用 Safari 或 Chrome 直接打開就能玩，**不用下載、不用註冊**。
+> - 一個人按「建立房間」→ 把 4 碼房間代碼傳給大家 → 大家按「準備」→ 房主按「開始」。
+> - 一間房 2–8 人。
+> - 很久沒人玩時，第一次打開要等 30–60 秒（免費伺服器在叫醒中），等一下就好。
+
 ---
 
 ## 快速開始（中文）
