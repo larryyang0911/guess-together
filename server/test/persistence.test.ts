@@ -119,4 +119,46 @@ describe.skipIf(!url)('PostgreSQL persistence', () => {
       await app.close();
     }
   });
+
+  it('records impostor rounds with their generated content and reloads recent answers', async () => {
+    const persistence = new PostgresPersistence(url!, false);
+    await persistence.init();
+    const { app, url: serverUrl } = await startServer({ persistence });
+    const { host, all } = await makeRoom(serverUrl, 3, { gameMode: 'impostor', impostorRounds: 3 });
+    try {
+      await host.ok('game:start');
+      await waitFor(() => all.every((c) => c.view?.round?.phase === 'answering'), 3000, 'answering');
+      const imp = all.find((c) => c.view!.round!.impostor!.myRole === 'impostor')!;
+      const crew = all.filter((c) => c !== imp);
+      const secret = crew[0].view!.round!.impostor!.secret!;
+      for (const c of all) await c.ok('impostor:answer', { text: '還不錯' });
+      await waitFor(() => host.view?.round?.phase === 'voting', 2000, 'voting');
+      await persistence.flush();
+      const mid = await db.query("select secret_answer, public_question from rounds where game_mode = 'impostor'");
+      expect(mid.rows).toEqual([]); // nothing about the content is stored before the reveal
+
+      for (const c of crew) await c.ok('impostor:vote', { targetId: imp.id });
+      await imp.ok('impostor:vote', { targetId: crew[0].id });
+      await waitFor(() => imp.view?.round?.phase === 'last_chance', 2000, 'last chance');
+      await imp.ok('impostor:guess', { text: '不知道' });
+      await waitFor(() => host.view?.round?.phase === 'reveal', 2000, 'reveal');
+      await persistence.flush();
+
+      const round = (await db.query("select * from rounds where game_mode = 'impostor'")).rows[0];
+      expect(round.secret_answer).toBe(secret);
+      expect(round.setter_player_id).toBeNull();
+      expect(round.end_reason).toBe('voted');
+      expect(round.content_source).toBe('fallback');
+      expect(round.public_question).toMatch(/？$/);
+      expect(round.impostor_player_ids).toEqual([imp.id]);
+      const scores = await db.query(`select reason, count(*)::int as n from scores
+        where round_id = $1 group by reason`, [round.id]);
+      expect(scores.rows).toEqual([{ reason: 'correct_vote', n: 2 }]);
+      expect(await persistence.loadRecentAnswers(10)).toEqual([secret]);
+      expect(persistence.failureCount).toBe(0);
+    } finally {
+      for (const c of all) c.close();
+      await app.close();
+    }
+  });
 });

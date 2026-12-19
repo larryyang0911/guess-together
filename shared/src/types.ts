@@ -2,6 +2,24 @@
 // The server is authoritative: clients only ever receive a per-player RoomView.
 
 export type QuestionMode = 'yesno' | 'open' | 'both';
+/** classic: players take turns setting a secret answer.
+ *  impostor: the server (AI) generates a secret answer each round; hidden impostors only get a category hint. */
+export type GameMode = 'classic' | 'impostor';
+export type ContentCategory =
+  | 'everyday'
+  | 'food'
+  | 'animals'
+  | 'geography'
+  | 'transport'
+  | 'aviation'
+  | 'technology'
+  | 'entertainment'
+  | 'school'
+  | 'places'
+  | 'occupations'
+  | 'nature'
+  | 'abstract'
+  | 'unusual';
 /** all_correct: round ends when every guesser is correct (or time runs out).
  *  first_correct: round ends at the first correct guess (or time runs out). */
 export type EndRule = 'all_correct' | 'first_correct';
@@ -14,10 +32,18 @@ export interface RoomSettings {
   questionMode: QuestionMode;
   endRule: EndRule;
   maxGuesses: number; // per player per round, 0 = unlimited
+  gameMode: GameMode;
+  // ---- impostor mode ----
+  impostorCount: number; // 1–2 (capped so impostors are always a minority)
+  impostorRounds: number; // total rounds in impostor mode
+  answerSeconds: number; // time to answer the public question
+  voteSeconds: number; // time to vote for the impostor
+  categories: ContentCategory[]; // empty = all categories
 }
 
 export type RoomStatus = 'lobby' | 'playing' | 'finished';
-export type RoundPhase = 'setting' | 'asking' | 'reveal';
+/** classic: setting → asking → reveal. impostor: preparing → answering → voting → (last_chance) → reveal. */
+export type RoundPhase = 'setting' | 'asking' | 'preparing' | 'answering' | 'voting' | 'last_chance' | 'reveal';
 export type PlayerRole = 'setter' | 'guesser' | null;
 export type YesNo = 'yes' | 'no' | 'unsure';
 export type QuestionKind = 'yesno' | 'open';
@@ -62,7 +88,9 @@ export type RoundEndReason =
   | 'timeout'
   | 'setter_left'
   | 'setter_timeout'
-  | 'not_enough_players';
+  | 'not_enough_players'
+  | 'voted' // impostor mode: votes resolved
+  | 'impostor_left'; // impostor mode: an impostor left mid-round
 
 export interface RoundSummary {
   index: number;
@@ -75,6 +103,50 @@ export interface RoundSummary {
   setterPoints: number;
   questionCount: number;
   guessCount: number;
+  /** Impostor mode only. */
+  impostor?: ImpostorSummary;
+}
+
+export type ContentSource = 'ai' | 'fallback';
+
+export interface ImpostorSummary {
+  question: string;
+  category: ContentCategory;
+  categoryLabel: string;
+  hint: string;
+  source: ContentSource;
+  impostors: { playerId: string; name: string }[];
+  answers: { playerId: string; name: string; text: string | null }[];
+  votes: { voterId: string; targetId: string }[];
+  accusedId: string | null; // most-voted player (null on a tie / no votes)
+  caught: boolean; // accused player was an impostor
+  lastChance: { playerId: string; guess: string | null; correct: boolean } | null;
+  points: { playerId: string; points: number; reason: ImpostorScoreReason }[];
+}
+
+export type ImpostorScoreReason = 'correct_vote' | 'impostor_escape' | 'impostor_steal';
+
+export type ImpostorRole = 'crew' | 'impostor' | 'spectator';
+
+/** Per-player view of an impostor-mode round. Secrets are filtered on the server. */
+export interface ImpostorRoundView {
+  myRole: ImpostorRole | null; // null while preparing
+  question: string | null; // public question, everyone (null while preparing)
+  categoryLabel: string | null;
+  /** Category hint: shown to impostors (and to crew, so they know what impostors know). */
+  hint: string | null;
+  /** Secret answer: crew only, never impostors or spectators. */
+  secret: string | null;
+  source: ContentSource | null;
+  impostorCount: number;
+  participants: string[]; // player ids taking part in this round
+  /** Answers: text is null until voting starts (except your own). */
+  answers: { playerId: string; submitted: boolean; text: string | null }[];
+  /** Who has voted (not for whom) until reveal. */
+  voted: string[];
+  myVote: string | null;
+  /** During last_chance: the caught impostor who may guess the secret. */
+  lastChancePlayerId: string | null;
 }
 
 export interface RoundView {
@@ -90,6 +162,8 @@ export interface RoundView {
   myGuessCount: number;
   iAmCorrect: boolean;
   summary?: RoundSummary; // present during reveal
+  /** Impostor mode only. */
+  impostor?: ImpostorRoundView;
 }
 
 export interface Standing {
@@ -177,6 +251,15 @@ export interface QuestionReplyPayload {
   text?: string;
 }
 export interface GuessSubmitPayload {
+  text: string;
+}
+export interface ImpostorAnswerPayload {
+  text: string;
+}
+export interface ImpostorVotePayload {
+  targetId: string;
+}
+export interface ImpostorLastChancePayload {
   text: string;
 }
 

@@ -5,6 +5,7 @@
 | Unit + multiplayer integration | `npm test` | Game engine, text normalization, real Socket.IO server with many clients |
 | Database | `TEST_DATABASE_URL=… npm test` | Migrations, persistence, RLS / access control |
 | Browser end-to-end | `npm run test:e2e` | iPhone + iPad + desktop playing a full game through the real UI |
+| Browser end-to-end, impostor mode | `npm run test:e2e:impostor` | iPhone + iPad + desktop playing two AI impostor rounds |
 | Types | `npm run typecheck` | Server and client |
 
 ## 1. Server tests (`server/test/`)
@@ -15,6 +16,8 @@ npm test
 
 - **`text.test.ts`**: answer normalization (Chinese and English, 臺/台 variants, full-width characters, punctuation, casing, spaces), input sanitization.
 - **`room.test.ts`** (engine, fake timers): lobby rules, host-only actions, settings clamping, setter rotation (everyone sets exactly `roundsPerPlayer` times, same order each cycle), secret visibility, yes/no and open questions, question-mode enforcement, scoring (+10 / +5 / +3), duplicate and repeated guesses, max-guess limit, first-correct rule, timeouts, setter disconnect and grace period, setter leaving, host transfer, game ending with < 2 players, late joiners, offline guessers, empty and abandoned rooms, restart.
+- **`content.test.ts`**: AI content validation (every rejection reason: leaks of the answer into the question or hint, Simplified Chinese, yes/no questions, lengths, unsafe terms, recent repeats, repetitive questions), every fallback entry passes validation, category planning, decks (AI batching per game, rejection of bad AI items, fallback on failure and on slow responses, circuit breaker, server-wide no-repeat memory), and the Claude request (mocked client: structured output, model, avoid list; refusal falls back).
+- **`impostor.test.ts`** (engine, fake timers): preparing → answering → voting → last chance → reveal, the secret only in crew snapshots (an impostor's whole snapshot and all notifications are checked), impostor cap and fair rotation, hidden answers until voting, crew answers that leak the secret rejected (impostor answers not), scoring for caught / escaped / tie / correct last guess, vote validation, timeouts, a different secret every round, impostor leaving, fewer than 3 players, late joiners as spectators, no published roles.
 - **`multiplayer.test.ts`** (real server, real `socket.io-client` connections):
   - two players play a complete game (questions, replies, guesses, rotation, final leaderboard, every event type emitted)
   - eight players join; a ninth gets `ROOM_FULL`
@@ -25,6 +28,7 @@ npm test
   - reconnect with session token (score and correct state kept); a wrong token is rejected
   - setter disconnect, host leave, late join, second tab replaces the first, empty room deletion
   - rate limiting
+  - impostor mode over sockets with a fake AI generator: one batch per game, the impostor's entire socket traffic is free of the secret until the reveal, voting, last chance, scoring; settings validation
 
 ## 2. Database test
 
@@ -64,8 +68,9 @@ Screenshots of every screen are saved to `e2e/screenshots/`.
 ## Latest results (this build)
 
 ```
-server:  49 passed (unit 32, multiplayer 16, database 1)
+server:  105 passed (unit + engine 85, multiplayer 18, database 2)
 e2e:     39/39 checks passed, 0 browser errors
+e2e impostor mode: 21/21 checks passed, 0 browser errors
 ```
 
 ## Not covered by automation

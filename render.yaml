@@ -20,3 +20,5 @@ services:
         sync: false
       - key: DATABASE_SSL
         value: "true"
+      - key: ANTHROPIC_API_KEY  # optional: AI-generated rounds in impostor mode
+        sync: false

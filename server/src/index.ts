@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { createApp } from './app';
 import { NoopPersistence, type Persistence } from './db/persistence';
 import { PostgresPersistence } from './db/postgres';
+import { contentServiceFromEnv } from './content';
 import { log } from './log';
 
 async function main() {
@@ -24,6 +25,16 @@ async function main() {
     log.warn('persistence: DATABASE_URL not set — game history will not be saved (gameplay works normally).');
   }
 
+  // AI content generation runs here, server-side: the API key is never sent to clients.
+  const content = contentServiceFromEnv();
+  if (persistence.enabled) {
+    try {
+      content.seedRecent(await persistence.loadRecentAnswers(300));
+    } catch (err) {
+      log.warn('content: could not load recent answers', (err as Error).message);
+    }
+  }
+
   const serveClient = process.env.SERVE_CLIENT !== 'false';
   const clientDir = serveClient
     ? process.env.CLIENT_DIR ?? fileURLToPath(new URL('../../client/dist', import.meta.url))
@@ -34,6 +45,7 @@ async function main() {
 
   const app = createApp({
     persistence,
+    content,
     clientDir,
     corsOrigins,
     trustProxy: process.env.TRUST_PROXY === 'true',

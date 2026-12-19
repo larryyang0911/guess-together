@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MIN_PLAYERS } from '@shared/constants';
+import { IMPOSTOR_MIN_PLAYERS, MIN_PLAYERS } from '@shared/constants';
 import type { PublicPlayer } from '@shared/types';
 import { Avatar } from '../components/Avatar';
 import { Icon } from '../components/Icon';
@@ -24,9 +24,10 @@ export default function Lobby() {
   const isHost = room.hostId === room.meId;
   const others = room.players.filter((p) => p.id !== room.hostId);
   const notReady = others.filter((p) => !p.ready);
-  const enough = room.players.length >= MIN_PLAYERS;
+  const minPlayers = room.settings.gameMode === 'impostor' ? IMPOSTOR_MIN_PLAYERS : MIN_PLAYERS;
+  const enough = room.players.length >= minPlayers;
   const canStart = isHost && enough && notReady.length === 0;
-  const startHint = !enough ? `至少需要 ${MIN_PLAYERS} 位玩家` : notReady.length ? `等待 ${notReady.length} 位玩家準備` : '所有人都準備好了！';
+  const startHint = !enough ? `至少需要 ${minPlayers} 位玩家` : notReady.length ? `等待 ${notReady.length} 位玩家準備` : '所有人都準備好了！';
 
   const act = async (fn: () => Promise<unknown>) => {
     setBusy(true);
@@ -117,7 +118,7 @@ export default function Lobby() {
               {settingsSummary(room.settings).map((t) => (
                 <Badge key={t}>{t}</Badge>
               ))}
-              <Badge tone="accent">共 {room.players.length * room.settings.roundsPerPlayer} 回合</Badge>
+              <Badge tone="accent">共 {room.settings.gameMode === 'impostor' ? room.settings.impostorRounds : room.players.length * room.settings.roundsPerPlayer} 回合</Badge>
             </div>
           </section>
         </div>

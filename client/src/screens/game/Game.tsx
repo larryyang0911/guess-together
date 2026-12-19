@@ -9,6 +9,7 @@ import { useStore } from '../../store';
 import { Conversation, QuestionComposer } from './Conversation';
 import { GuessComposer, GuessFeed } from './GuessPanel';
 import { PlayersPanel, Timer, usePlayers } from './parts';
+import { ImpostorGame } from './Impostor';
 import { RoundResults } from './RoundResults';
 import { SecretBanner, SecretEntry, WaitingForSetter } from './SecretEntry';
 
@@ -16,6 +17,11 @@ type Tab = 'chat' | 'guess' | 'players';
 
 export default function Game() {
   const room = useStore((s) => s.room)!;
+  if (room.round?.impostor) return <ImpostorGame room={room} />;
+  return <ClassicGame room={room} />;
+}
+
+function ClassicGame({ room }: { room: RoomView }) {
   const round = room.round!;
   const [leaving, setLeaving] = useState(false);
   const tablet = useMediaQuery('(min-width: 768px)');
@@ -65,7 +71,7 @@ function TopBar({ room, onLeave }: { room: RoomView; onLeave: () => void }) {
   const get = usePlayers(room);
   const setter = get(round.setterId);
   const total = round.phase === 'setting' ? room.settings.setterSeconds : round.phase === 'asking' ? room.settings.roundSeconds : 0;
-  const phaseLabel = { setting: '出題中', asking: '提問・猜答案', reveal: '公布答案' }[round.phase];
+  const phaseLabel = ({ setting: '出題中', asking: '提問・猜答案', reveal: '公布答案' } as Record<string, string>)[round.phase] ?? '';
   return (
     <header className="pt-safe px-safe shrink-0 border-b border-white/[0.06] bg-ink-900/60 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3">

@@ -23,6 +23,10 @@ export function reasonText(reason: RoundEndReason, firstName?: string) {
       return '出題者沒有在時間內出題';
     case 'not_enough_players':
       return '玩家人數不足';
+    case 'voted':
+      return '投票結束';
+    case 'impostor_left':
+      return '臥底離開了，本回合提前結束';
   }
 }
 

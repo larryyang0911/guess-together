@@ -15,6 +15,7 @@ export default function FinalLeaderboard() {
   const toast = useStore((s) => s.toast);
   const [busy, setBusy] = useState<'again' | 'leave' | null>(null);
   const standings = room.standings ?? [];
+  const impostorMode = room.history.some((h) => h.impostor);
   const isHost = room.hostId === room.meId;
   const me = standings.find((s) => s.playerId === room.meId);
   const podium = [standings[1], standings[0], standings[2]];
@@ -83,8 +84,8 @@ export default function FinalLeaderboard() {
                   <tr className="border-b border-white/[0.06]">
                     <th className="px-4 py-3 font-medium">名次</th>
                     <th className="px-2 py-3 font-medium">玩家</th>
-                    <th className="px-2 py-3 text-right font-medium">猜中</th>
-                    <th className="px-2 py-3 text-right font-medium">出題</th>
+                    <th className="px-2 py-3 text-right font-medium">{impostorMode ? '抓中' : '猜中'}</th>
+                    <th className="px-2 py-3 text-right font-medium">{impostorMode ? '當臥底' : '出題'}</th>
                     <th className="px-4 py-3 text-right font-medium">分數</th>
                   </tr>
                 </thead>
@@ -117,10 +118,14 @@ export default function FinalLeaderboard() {
                   <div className="min-w-0 flex-1">
                     <div className="truncate font-semibold text-soft">{h.answer ?? '（未出題）'}</div>
                     <div className="truncate text-[12px] text-soft-dim">
-                      出題：{h.setterName} · {reasonText(h.endReason, h.correct[0]?.name)}
+                      {h.impostor
+                        ? `${h.impostor.categoryLabel} · 臥底：${h.impostor.impostors.map((i) => i.name).join('、')}`
+                        : `出題：${h.setterName} · ${reasonText(h.endReason, h.correct[0]?.name)}`}
                     </div>
                   </div>
-                  <span className="shrink-0 text-[13px] text-soft-muted">{h.correct.length} 人猜中</span>
+                  <span className="shrink-0 text-[13px] text-soft-muted">
+                    {h.impostor ? (h.impostor.caught ? '臥底被抓' : '臥底逃脫') : `${h.correct.length} 人猜中`}
+                  </span>
                 </li>
               ))}
             </ol>

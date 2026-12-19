@@ -142,11 +142,32 @@ export class PostgresPersistence implements Persistence {
   }
 
   roundEnded(r: Parameters<Persistence['roundEnded']>[0]) {
+    if (r.impostor) {
+      const i = r.impostor;
+      this.enqueue({
+        text: `update rounds set secret_answer = $2, accepted_alternatives = $3, end_reason = $4, ended_at = $5,
+               game_mode = 'impostor', category = $6, public_question = $7, impostor_hint = $8,
+               content_source = $9, impostor_player_ids = $10
+               where id = $1`,
+        values: [r.id, r.answer, r.alternatives, r.endReason, d(r.endedAt), i.category, i.question, i.hint, i.source, i.impostorIds],
+      });
+      return;
+    }
     this.enqueue({
       text: `update rounds set secret_answer = $2, accepted_alternatives = $3, end_reason = $4, ended_at = $5
              where id = $1`,
       values: [r.id, r.answer, r.alternatives, r.endReason, d(r.endedAt)],
     });
+  }
+
+  async loadRecentAnswers(limit: number): Promise<string[]> {
+    const res = await this.pool.query(
+      `select secret_answer from rounds
+       where game_mode = 'impostor' and secret_answer is not null
+       order by ended_at desc nulls last limit $1`,
+      [limit],
+    );
+    return res.rows.map((row) => row.secret_answer as string).reverse();
   }
 
   scoreAwarded(s: Parameters<Persistence['scoreAwarded']>[0]) {

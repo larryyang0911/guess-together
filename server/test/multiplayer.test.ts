@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import type { App } from '../src/app';
 import type { GuessResult, RoomView } from '@shared/types';
 import { TestClient, byId, makeRoom, startServer, waitFor } from './helpers';
+import { ContentService, type ContentGenerator } from '../src/content';
 
 let app: App;
 let url: string;
@@ -299,5 +300,69 @@ describe('rate limiting', () => {
       for (const c of all) c.close();
       await limited.app.close();
     }
+  });
+});
+
+describe('impostor mode over sockets (AI content)', () => {
+  it('plays a round with AI content; impostors never receive the secret before the reveal', async () => {
+    await app.close();
+    let calls = 0;
+    const generator: ContentGenerator = {
+      name: 'fake-ai',
+      async generate(req) {
+        calls++;
+        return req.slots.map((category, i) => ({
+          category,
+          answer: ['熱氣球', '旋轉木馬', '電子鍋', '降落傘', '霓虹燈', '彈珠台'][(calls * 3 + i) % 6],
+          alternatives: [],
+          question: ['它最常出現在哪個地方？', '你會和誰一起分享它？', '它讓你聯想到哪一種顏色？'][i % 3],
+          hint: '神秘物品',
+        }));
+      },
+    };
+    ({ app, url } = await startServer({ content: new ContentService({ generator }) }));
+    const { host, all } = await makeRoom(url, 4, { gameMode: 'impostor', impostorRounds: 3 });
+    track(...all);
+    await host.ok('game:start');
+    await waitFor(() => all.every((c) => c.view?.round?.phase === 'answering'), 3000, 'answering');
+    const views = all.map((c) => c.view!.round!.impostor!);
+    expect(views[0].source).toBe('ai');
+    const secret = views.find((v) => v.myRole === 'crew')!.secret!;
+    const impostors = all.filter((c) => c.view!.round!.impostor!.myRole === 'impostor');
+    const crew = all.filter((c) => c.view!.round!.impostor!.myRole === 'crew');
+    expect(impostors).toHaveLength(1);
+    expect(crew.every((c) => c.view!.round!.impostor!.secret === secret)).toBe(true);
+    expect(calls).toBeLessThanOrEqual(2); // batched per game, not per player
+
+    for (const c of crew) await c.ok('impostor:answer', { text: '看心情' });
+    await impostors[0].ok('impostor:answer', { text: '很常見' });
+    await waitFor(() => all.every((c) => c.view?.round?.phase === 'voting'), 2000, 'voting');
+    // Up to here the impostor's whole socket traffic is free of the secret.
+    expect(impostors[0].allTraffic()).not.toContain(secret);
+
+    for (const c of crew) await c.ok('impostor:vote', { targetId: impostors[0].id });
+    const bad = await impostors[0].emit('impostor:vote', { targetId: impostors[0].id });
+    expect(bad).toMatchObject({ ok: false, error: { code: 'CANNOT_VOTE_SELF' } });
+    await impostors[0].ok('impostor:vote', { targetId: crew[0].id });
+    await waitFor(() => impostors[0].view?.round?.phase === 'last_chance', 2000, 'last chance');
+    expect(impostors[0].allTraffic()).not.toContain(secret);
+    const r = await impostors[0].ok<GuessResult>('impostor:guess', { text: '猜不到' });
+    expect(r.correct).toBe(false);
+    await waitFor(() => all.every((c) => c.view?.round?.phase === 'reveal'), 2000, 'reveal');
+    expect(impostors[0].view!.round!.summary!.answer).toBe(secret);
+    for (const c of crew) expect(c.view!.players.find((p) => p.id === c.id)!.score).toBe(3);
+  });
+
+  it('rejects impostor actions in classic mode and invalid settings', async () => {
+    const { host, all } = await makeRoom(url, 2);
+    track(...all);
+    const res = await host.emit('room:settings', { categories: ['nope'] });
+    expect(res).toMatchObject({ ok: false, error: { code: 'INVALID_PAYLOAD' } });
+    await host.ok('room:settings', { gameMode: 'impostor', categories: ['food', 'animals'] });
+    await waitFor(() => host.view!.settings.gameMode === 'impostor', 2000, 'settings');
+    expect(host.view!.settings.categories).toEqual(['food', 'animals']);
+    for (const c of all.slice(1)) await c.ok('player:ready', { ready: true });
+    const start = await host.emit('game:start');
+    expect(start).toMatchObject({ ok: false, error: { code: 'NOT_ENOUGH_PLAYERS' } });
   });
 });

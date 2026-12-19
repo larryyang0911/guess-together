@@ -40,6 +40,9 @@ export const SOCKET_LIMITS: Record<string, Limit> = {
   'player:profile': { capacity: 10, windowMs: 10_000 },
   'player:ready': { capacity: 15, windowMs: 10_000 },
   'room:settings': { capacity: 20, windowMs: 10_000 },
+  'impostor:answer': { capacity: 8, windowMs: 10_000 },
+  'impostor:vote': { capacity: 10, windowMs: 10_000 },
+  'impostor:guess': { capacity: 3, windowMs: 10_000 },
   default: { capacity: 20, windowMs: 10_000 },
 };
 
@@ -48,6 +51,8 @@ export const IP_LIMITS: Record<string, Limit> = {
   'room:create': { capacity: 10, windowMs: 10 * 60_000 },
   'room:join': { capacity: 30, windowMs: 60_000 },
   'player:reconnect': { capacity: 30, windowMs: 60_000 },
+  // Starting an impostor game triggers AI generation: cap it per IP to bound API cost.
+  'game:start': { capacity: 20, windowMs: 10 * 60_000 },
 };
 
 export class KeyedLimiter {

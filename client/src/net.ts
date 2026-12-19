@@ -151,6 +151,7 @@ export function startNetwork() {
   socket.on('game:start', () => fx.roundStart());
   socket.on('round:start', (p: NotifyRoundStart) => {
     fx.roundStart();
+    if (!p.setterId) return; // impostor mode: the role card says it all
     if (!isMe(p.setterId)) st().toast(`${p.setterName} 已出好題目，開始提問吧！`, 'success');
   });
   socket.on('question:submit', (p: NotifyQuestion) => {
@@ -166,6 +167,11 @@ export function startNetwork() {
       st().toast(`${p.name} 猜對了！+${p.points}`, 'success');
       fx.message();
     }
+  });
+  socket.on('impostor:last_chance', (p: NotifyPlayer) => {
+    fx.reveal();
+    if (isMe(p.playerId)) st().toast('你被抓到了！最後機會：猜出秘密答案', 'warn');
+    else st().toast(`${p.name} 是臥底！等待最後一猜…`, 'success');
   });
   socket.on('round:end', (_p: { summary: RoundSummary }) => fx.reveal());
   socket.on('game:end', (p: { standings: Standing[] }) => {
@@ -245,6 +251,14 @@ export const api = {
     const r = await request<GuessResult>('guess:submit', { text });
     const prev = st().guessFlash;
     useStore.setState({ guessFlash: { correct: r.correct, n: (prev?.n ?? 0) + 1 } });
+    if (r.correct) fx.correct();
+    else fx.wrong();
+    return r;
+  },
+  impostorAnswer: (text: string) => request('impostor:answer', { text }),
+  vote: (targetId: string) => request('impostor:vote', { targetId }),
+  async lastChance(text: string) {
+    const r = await request<GuessResult>('impostor:guess', { text });
     if (r.correct) fx.correct();
     else fx.wrong();
     return r;

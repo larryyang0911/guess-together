@@ -4,6 +4,7 @@ import path from 'node:path';
 import express from 'express';
 import { Server } from 'socket.io';
 import { NoopPersistence, type Persistence } from './db/persistence';
+import { ContentService } from './content';
 import { RoomManager } from './game/manager';
 import type { RoomTiming } from './game/room';
 import { SocketLayer } from './socket';
@@ -18,6 +19,8 @@ export interface AppOptions {
   clientDir?: string | null;
   trustProxy?: boolean;
   rateLimit?: boolean;
+  /** AI content source for impostor mode. Defaults to the fallback database only. */
+  content?: ContentService;
 }
 
 export interface App {
@@ -30,6 +33,7 @@ export interface App {
 
 export function createApp(opts: AppOptions = {}): App {
   const persistence = opts.persistence ?? new NoopPersistence();
+  const content = opts.content ?? new ContentService();
   const app = express();
   app.disable('x-powered-by');
   if (opts.trustProxy) app.set('trust proxy', true);
@@ -51,7 +55,7 @@ export function createApp(opts: AppOptions = {}): App {
     connectionStateRecovery: undefined,
   });
 
-  const layer = new SocketLayer(io, (hooks) => new RoomManager(persistence, hooks, opts.timing), {
+  const layer = new SocketLayer(io, (hooks) => new RoomManager(persistence, hooks, opts.timing, content), {
     trustProxy: !!opts.trustProxy,
     rateLimit: opts.rateLimit ?? true,
   });
@@ -61,6 +65,11 @@ export function createApp(opts: AppOptions = {}): App {
       ok: true,
       rooms: layer.manager.rooms.size,
       persistence: persistence.enabled ? 'postgres' : 'disabled',
+      content: {
+        ai: content.stats.generator ?? 'disabled',
+        aiAvailable: content.aiAvailable(),
+        served: content.stats.served,
+      },
       time: Date.now(),
     });
   });

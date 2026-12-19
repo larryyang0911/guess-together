@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { LIMITS } from '@shared/constants';
+import { CATEGORY_IDS, LIMITS } from '@shared/constants';
+import type { ContentCategory } from '@shared/types';
 
 // Raw length caps are generous (sanitizeText trims to the real limit); they stop huge payloads early.
 const str = (max: number) => z.string().max(max * 4);
@@ -13,6 +14,12 @@ const settingsPatch = z
     questionMode: z.enum(['yesno', 'open', 'both']),
     endRule: z.enum(['all_correct', 'first_correct']),
     maxGuesses: z.number().int(),
+    gameMode: z.enum(['classic', 'impostor']),
+    impostorCount: z.number().int(),
+    impostorRounds: z.number().int(),
+    answerSeconds: z.number().int(),
+    voteSeconds: z.number().int(),
+    categories: z.array(z.enum(CATEGORY_IDS as [ContentCategory, ...ContentCategory[]])).max(CATEGORY_IDS.length),
   })
   .partial()
   .strict();
@@ -51,6 +58,9 @@ export const schemas = {
     text: str(LIMITS.replyMax).optional(),
   }),
   'guess:submit': z.object({ text: str(LIMITS.guessMax) }),
+  'impostor:answer': z.object({ text: str(LIMITS.impostorAnswerMax) }),
+  'impostor:vote': z.object({ targetId: z.string().uuid() }),
+  'impostor:guess': z.object({ text: str(LIMITS.guessMax) }),
   'round:next': z.object({}).passthrough(),
   'game:restart': z.object({}).passthrough(),
 } as const;

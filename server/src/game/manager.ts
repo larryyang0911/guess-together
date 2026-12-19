@@ -2,6 +2,7 @@ import { randomInt } from 'node:crypto';
 import { CODE_ALPHABET, CODE_LENGTH } from '@shared/constants';
 import type { RoomSettings } from '@shared/types';
 import type { Persistence } from '../db/persistence';
+import type { ContentService } from '../content';
 import { Room, type RoomTiming } from './room';
 
 export interface ManagerHooks {
@@ -17,6 +18,7 @@ export class RoomManager {
     private readonly persistence: Persistence,
     private readonly hooks: ManagerHooks,
     private readonly timing?: Partial<RoomTiming>,
+    private readonly content?: ContentService,
   ) {}
 
   create(settings?: Partial<RoomSettings>): Room {
@@ -26,6 +28,7 @@ export class RoomManager {
       {
         persistence: this.persistence,
         timing: this.timing,
+        content: this.content,
         onChange: (r) => this.hooks.onChange(r),
         onNotify: (r, e, p) => this.hooks.onNotify(r, e, p),
         onEmpty: (r) => this.drop(r),

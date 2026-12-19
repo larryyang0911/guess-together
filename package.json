@@ -13,6 +13,7 @@
     "typecheck": "npm run typecheck --workspace server && npm run typecheck --workspace client",
     "test": "npm run test --workspace server",
     "test:e2e": "node e2e/run.mjs",
+    "test:e2e:impostor": "node e2e/impostor.mjs",
     "db:migrate": "npm run db:migrate --workspace server"
   },
   "engines": { "node": ">=20" }

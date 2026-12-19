@@ -10,7 +10,7 @@ All TypeScript types live in [`shared/src/types.ts`](../shared/src/types.ts). Va
   ```
   `message` is user-facing Traditional Chinese. `code` is stable and meant for programs.
 - **State is pushed, not pulled.** After every change, the server sends each player their own `room:update` snapshot (`RoomView`). Clients render only from that snapshot. Every other server → client event is a *notification* for toasts, sounds and animations.
-- **Secrets never leave the server.** The secret answer appears only in the setter's own `RoomView.round.mySecret`, until the round is revealed. The text of a correct guess is replaced with `null` in the shared guess feed.
+- **Secrets never leave the server.** The secret answer appears only in the setter's own `RoomView.round.mySecret`, until the round is revealed. The text of a correct guess is replaced with `null` in the shared guess feed. In impostor mode it appears only in crew players' own `RoomView.round.impostor.secret`; impostors and spectators never receive it before the reveal.
 - Every payload is validated with zod. Every text field is sanitized (control/bidi characters stripped, whitespace collapsed, length capped).
 - Rate limits are per connection and, for room entry, per IP. When one is hit you get `RATE_LIMITED`.
 
@@ -25,11 +25,14 @@ All TypeScript types live in [`shared/src/types.ts`](../shared/src/types.ts). Va
 | `player:profile` | `{ name?, avatar? }` | `null` | Name: outside a running game. Avatar: any time. |
 | `player:ready` | `{ ready: boolean }` | `null` | Lobby only. |
 | `room:settings` | `Partial<RoomSettings>` | `null` | Host, lobby only. Values are clamped. Resets other players' ready state. |
-| `game:start` | `{}` | `null` | Host, lobby, ≥ 2 players, all non-hosts ready. |
+| `game:start` | `{}` | `null` | Host, lobby, ≥ 2 players (≥ 3 in impostor mode), all non-hosts ready. Rate-limited per IP. |
 | `answer:submit` | `{ answer, alternatives?: string[] }` | `null` | Current Question Setter, `setting` phase. |
 | `question:submit` | `{ kind: 'yesno' \| 'open', text }` | `questionId: string` | Guessers, `asking` phase. Kind must be allowed by `questionMode`. Max 3 unanswered questions per player. |
 | `question:reply` | `{ questionId, yesno?: 'yes' \| 'no' \| 'unsure', text? }` | `null` | Setter, `asking` phase. Yes/no questions require `yesno`. Open questions need `text` or `yesno`. Once only per question. |
 | `guess:submit` | `{ text }` | `GuessResult` `{ correct, points }` | Guessers, `asking` phase. See guessing rules below. |
+| `impostor:answer` | `{ text }` | `null` | Impostor mode, round participants, `answering` phase. Can be resubmitted to change it. Crew answers that reveal the secret get `ANSWER_TOO_CLOSE`. |
+| `impostor:vote` | `{ targetId }` | `null` | Impostor mode, participants, `voting` phase. Not yourself. Can be changed until everyone has voted. |
+| `impostor:guess` | `{ text }` | `GuessResult` | Impostor mode, `last_chance` phase, only the caught impostor. One guess. |
 | `round:next` | `{}` | `null` | Host, `reveal` phase. Skips the results countdown. |
 | `game:restart` | `{}` | `null` | Host, finished room. Returns to the lobby with scores reset. |
 | `time:sync` | *(callback only)* | `number` (server epoch ms) | Clock-offset estimation for timers. |
@@ -66,6 +69,11 @@ All TypeScript types live in [`shared/src/types.ts`](../shared/src/types.ts). Va
 | `score:update` | `{ scores: { playerId, score }[] }` | Live scores. |
 | `round:end` | `{ summary: RoundSummary }` | Round over. The answer is revealed here. |
 | `game:end` | `{ standings: Standing[] }` | Final leaderboard (ties share a rank). |
+| `impostor:answered` | `{ playerId }` | Impostor mode: someone submitted an answer (no text). |
+| `impostor:voted` | `{ playerId }` | Impostor mode: someone voted (not for whom). |
+| `impostor:last_chance` | `{ playerId, name }` | Impostor mode: the most-voted player was an impostor and may now guess the secret. |
+
+In impostor mode, `round:start` has an empty `setterId` and `game:start` has an empty `order`. Phases are `preparing` → `answering` → `voting` → (`last_chance`) → `reveal`. See [AI_CONTENT.md](AI_CONTENT.md).
 
 ## Round state machine
 
@@ -80,7 +88,7 @@ Invalid transitions are rejected with `WRONG_PHASE`, `NOT_PLAYING`, `NOT_IN_LOBB
 
 ## Error codes
 
-`ROOM_NOT_FOUND`, `ROOM_FULL`, `NOT_IN_ROOM`, `BAD_SESSION`, `NOT_HOST`, `NOT_IN_LOBBY`, `NOT_PLAYING`, `NOT_ENOUGH_PLAYERS`, `NOT_ALL_READY`, `WRONG_PHASE`, `NOT_SETTER`, `SETTER_CANNOT`, `MODE_NOT_ALLOWED`, `EMPTY_TEXT`, `INVALID_ANSWER`, `QUESTION_NOT_FOUND`, `ALREADY_REPLIED`, `TOO_MANY_PENDING`, `ROUND_LIMIT`, `ALREADY_CORRECT`, `DUPLICATE_GUESS`, `NO_GUESSES_LEFT`, `INVALID_PAYLOAD`, `INVALID_SETTINGS`, `MAX_BELOW_CURRENT`, `RATE_LIMITED`, `INTERNAL`.
+`ROOM_NOT_FOUND`, `ROOM_FULL`, `NOT_IN_ROOM`, `BAD_SESSION`, `NOT_HOST`, `NOT_IN_LOBBY`, `NOT_PLAYING`, `NOT_ENOUGH_PLAYERS`, `NOT_ALL_READY`, `WRONG_PHASE`, `NOT_SETTER`, `SETTER_CANNOT`, `MODE_NOT_ALLOWED`, `EMPTY_TEXT`, `INVALID_ANSWER`, `QUESTION_NOT_FOUND`, `ALREADY_REPLIED`, `TOO_MANY_PENDING`, `ROUND_LIMIT`, `ALREADY_CORRECT`, `DUPLICATE_GUESS`, `NO_GUESSES_LEFT`, `INVALID_PAYLOAD`, `INVALID_SETTINGS`, `MAX_BELOW_CURRENT`, `RATE_LIMITED`, `INTERNAL`, and for impostor mode `NOT_PARTICIPANT`, `CANNOT_VOTE_SELF`, `INVALID_VOTE_TARGET`, `ANSWER_TOO_CLOSE`, `NOT_LAST_CHANCE`.
 
 ## Special cases
 
