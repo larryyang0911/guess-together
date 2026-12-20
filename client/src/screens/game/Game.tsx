@@ -66,18 +66,26 @@ function TopBar({ room, onLeave }: { room: RoomView; onLeave: () => void }) {
   const setter = get(round.setterId);
   const total = round.phase === 'setting' ? room.settings.setterSeconds : round.phase === 'asking' ? room.settings.roundSeconds : 0;
   const phaseLabel = { setting: '出題中', asking: '提問・猜答案', reveal: '公布答案' }[round.phase];
+  // Narrow phones: the direction chip sits in the first header line instead of beside the timer.
   const wideHeader = useMediaQuery('(min-width: 420px)');
+  const showChip = round.phase === 'asking' && !!round.category;
   return (
     <header className="pt-safe px-safe shrink-0 border-b border-white/[0.06] bg-ink-900/60 backdrop-blur-xl">
       <div className="mx-auto flex h-14 max-w-6xl items-center gap-3">
         <IconButton icon="logout" label="離開房間" onClick={onLeave} className="-ml-2 rotate-180" />
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 text-[12px] text-soft-dim">
-            <span className="tabular font-semibold text-accent-300" data-testid="round-label">
+            <span className="tabular whitespace-nowrap font-semibold text-accent-300" data-testid="round-label">
               第 {round.index + 1} / {round.total} 回合
             </span>
-            <span>·</span>
-            <span className="truncate">{phaseLabel}</span>
+            {showChip && !wideHeader ? (
+              <CategoryChip id={round.category} size="sm" />
+            ) : (
+              <>
+                <span>·</span>
+                <span className="truncate">{phaseLabel}</span>
+              </>
+            )}
           </div>
           <div className="flex min-w-0 items-center gap-1.5">
             <Avatar avatar={setter?.avatar ?? 'fox'} size={20} online={setter?.online} />
@@ -87,7 +95,7 @@ function TopBar({ room, onLeave }: { room: RoomView; onLeave: () => void }) {
             </span>
           </div>
         </div>
-        {round.phase === 'asking' && <CategoryChip id={round.category} withLabel={wideHeader} />}
+        {showChip && wideHeader && <CategoryChip id={round.category} withLabel />}
         {round.phase !== 'reveal' && <Timer endsAt={round.phaseEndsAt} total={total} compact />}
       </div>
     </header>
